@@ -5,7 +5,7 @@ from collections import deque, defaultdict
 from dataclasses import dataclass
 from typing import List, Tuple, Optional, Dict
 import math
-
+# Distress detection using MediaPipe Pose estimation
 @dataclass
 class DistressAlert:
     """Data class for distress information"""
