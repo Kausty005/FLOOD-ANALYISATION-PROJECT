@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Residents - FloodGuard AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 text-white p-2 rounded-lg shadow-lg shadow-blue-600/30">
+                        <i class="fa-solid fa-water text-xl"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-slate-900">Flood<span class="text-blue-600">Guard</span> AI</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="{{ url_for('index') }}" class="text-slate-600 font-medium px-3 py-2 rounded-md hover:bg-slate-100 hover:text-slate-900 transition-colors">
+                        <i class="fa-solid fa-house mr-2"></i>Dashboard
+                    </a>
+                    <a href="{{ url_for('residents') }}" class="text-blue-600 font-medium px-3 py-2 rounded-md bg-blue-50 hover:bg-blue-100 transition-colors">
+                        <i class="fa-solid fa-users mr-2"></i>Residents
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900">Resident Database</h1>
+                <p class="text-slate-500 mt-1">Manage registered residents for identification</p>
+            </div>
+            <a href="{{ url_for('index') }}" class="text-slate-500 hover:text-blue-600 transition-colors flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Add Resident Form -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sticky top-24">
+                    <h2 class="text-lg font-semibold text-slate-900 mb-6 flex items-center">
+                        <i class="fa-solid fa-user-plus text-blue-500 mr-2"></i> Add New Resident
+                    </h2>
+                    
+                    <form action="/residents" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                            <input type="text" id="name" name="name" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                        </div>
+                        
+                        <div>
+                            <label for="age" class="block text-sm font-medium text-slate-700 mb-1">Age</label>
+                            <input type="number" id="age" name="age" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                        </div>
+                        
+                        <div>
+                            <label for="address" class="block text-sm font-medium text-slate-700 mb-1">Address</label>
+                            <input type="text" id="address" name="address" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                        </div>
+                        
+                        <div>
+                            <label for="medical" class="block text-sm font-medium text-slate-700 mb-1">Medical Conditions</label>
+                            <textarea id="medical" name="medical" rows="3" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="Optional"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="photo" class="block text-sm font-medium text-slate-700 mb-1">Photo (Clear Face)</label>
+                            <input type="file" id="photo" name="photo" accept="image/*" required class="block w-full text-sm text-slate-500
+                                file:mr-4 file:py-2 file:px-4
+                                file:rounded-full file:border-0
+                                file:text-sm file:font-semibold
+                                file:bg-blue-50 file:text-blue-700
+                                hover:file:bg-blue-100 transition-all cursor-pointer">
+                        </div>
+
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg shadow-lg shadow-blue-600/20 transition-all active:scale-95 flex justify-center items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Register Resident
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Residents List -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                        <h2 class="text-lg font-semibold text-slate-900">Registered Residents</h2>
+                        <span class="bg-slate-200 text-slate-600 text-xs font-bold px-2 py-1 rounded-full">{{ residents|length }} Total</span>
+                    </div>
+
+                    {% if residents %}
+                    <div class="divide-y divide-slate-100">
+                        {% for resident in residents %}
+                        <div class="p-4 hover:bg-slate-50 transition-colors flex items-start gap-4 group">
+                            <div class="flex-shrink-0">
+                                <img src="/uploads/{{ resident.photo_path.split('/')[-1] }}" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md" alt="Photo">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="text-base font-semibold text-slate-900">{{ resident.name }}</h3>
+                                        <p class="text-sm text-slate-500">{{ resident.age }} years old</p>
+                                    </div>
+                                    <a href="/delete_resident/{{ resident.id }}" onclick="return confirm('Are you sure you want to remove this resident?')" class="text-slate-400 hover:text-red-600 transition-colors p-2 rounded-full hover:bg-red-50 opacity-0 group-hover:opacity-100">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </a>
+                                </div>
+                                <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                                    <div class="flex items-center gap-2 text-slate-600">
+                                        <i class="fa-solid fa-location-dot text-slate-400 w-4"></i>
+                                        {{ resident.address }}
+                                    </div>
+                                    {% if resident.medical_conditions %}
+                                    <div class="flex items-center gap-2 text-amber-700">
+                                        <i class="fa-solid fa-notes-medical text-amber-500 w-4"></i>
+                                        {{ resident.medical_conditions }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="p-12 text-center text-slate-500">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa-solid fa-users-slash text-2xl text-slate-400"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-slate-900">No Residents Found</h3>
+                        <p class="mt-1">Add a new resident using the form on the left.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>

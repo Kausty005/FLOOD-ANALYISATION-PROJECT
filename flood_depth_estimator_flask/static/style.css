@@ -1,0 +1,10 @@
+body { font-family: Arial, sans-serif; background:#0b1220; color:#eee; display:flex; justify-content:center; padding:30px; }
+.container { width: 1000px; }
+h1 { color:#7fd1ff; }
+.upload-row { margin-bottom: 12px; }
+.video-row { display:flex; gap:16px; align-items:flex-start; margin-top:12px; }
+.depth-panel { color:#fff; background:#0f1720; padding:10px; border-radius:8px; width:360px; }
+.depth-readouts div { margin:6px 0; font-size:14px; }
+.sparkline { margin-top:8px; }
+button { padding:8px 12px; margin-left:8px; }
+pre { background:#08101a; padding:12px; border-radius:6px; max-height:300px; overflow:auto; }

@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+data/
+uploads/
+chroma_db/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+tweet.txt
+dist.txt
+*.onnx
+*.bin
+yolo12s.pt
+extracted_faces/

@@ -1,0 +1,378 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Flood Depth Estimator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!-- For navbar icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+  <style>
+    /* small in-file styles to make the UI usable even if style.css not present */
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; background:#0f1724; color:#e6eef8; margin:20px; }
+    .container { max-width:1100px; margin:0 auto; }
+
+    /* Top Navbar */
+    .top-nav {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      background:#020617;
+      padding:10px 16px;
+      border-radius:10px;
+      margin-bottom:18px;
+      box-shadow:0 4px 18px rgba(15,23,42,0.8);
+      border:1px solid #1f2937;
+    }
+    .top-nav-left {
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .top-nav-icon {
+      background:#0ea5e9;
+      color:#0b1120;
+      padding:6px;
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .top-nav-title {
+      font-weight:600;
+      font-size:18px;
+      color:#e5e7eb;
+    }
+    .top-nav-title span.brand {
+      color:#38bdf8;
+    }
+    .top-nav-links a {
+      margin-left:8px;
+      padding:6px 10px;
+      border-radius:8px;
+      text-decoration:none;
+      font-size:14px;
+      border:1px solid transparent;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+    }
+    .top-nav-links a.secondary-link {
+      color:#e5e7eb;
+      border-color:rgba(148,163,184,0.5);
+    }
+    .top-nav-links a.main-link {
+      background:#0ea5e9;
+      color:#0b1120;
+      border-color:#0ea5e9;
+      font-weight:500;
+    }
+    .top-nav-links a:hover {
+      background:#1e293b;
+      color:#e5e7eb;
+      border-color:#1f2937;
+    }
+
+    h1 { font-size:20px; margin-bottom:12px; color:#fff; }
+    .upload-row { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+    .video-row { display:flex; gap:12px; align-items:flex-start; }
+    video { background:#000; border:2px solid #111827; border-radius:6px; }
+    .depth-panel { background:#071029; border-radius:8px; padding:10px; min-width:360px; box-shadow: 0 4px 18px rgba(2,6,23,0.7); }
+    .depth-readouts div { margin:6px 0; }
+    #status { color:#9cc3ff; margin-left:8px; }
+    #links a { color:#9be7a7; margin-right:12px; text-decoration: none; }
+    .warning { color:#ffbaba; background:#3a1a1a; padding:6px; border-radius:4px; margin-top:8px; display:inline-block; }
+    .btn { background:#0ea5a3; color:#012; padding:6px 10px; border-radius:6px; border:none; cursor:pointer; }
+    .btn[disabled] { opacity:0.5; cursor:default; }
+    .btn-link { background:transparent; border:1px solid rgba(255,255,255,0.04); color:#9be7a7; padding:6px 8px; border-radius:6px; cursor:pointer; }
+    canvas { background:#021018; border-radius:6px; display:block; }
+    pre#results { display:none; background:#021018; padding:10px; border-radius:8px; color:#dbeafe; max-height:360px; overflow:auto; margin-top:12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Top Navbar -->
+    <div class="top-nav">
+      <div class="top-nav-left">
+        <div class="top-nav-icon">
+          <i class="fa-solid fa-ruler-vertical"></i>
+        </div>
+        <div class="top-nav-title">
+          Flood<span class="brand">Guard</span> Depth
+        </div>
+      </div>
+      <div class="top-nav-links">
+        <!-- Back to main FloodGuard dashboard (people tracker app on port 5000) -->
+        <a href="http://127.0.0.1:5000/" class="secondary-link">
+          <i class="fa-solid fa-house"></i>
+          Monitor Dashboard
+        </a>
+        <!-- This page (depth estimator app) -->
+        <a href="{{ url_for('index') }}" class="main-link">
+          <i class="fa-solid fa-ruler-vertical"></i>
+          Depth Estimator
+        </a>
+      </div>
+    </div>
+
+    <h1>Flood Depth Estimator (feet)</h1>
+
+    <div class="upload-row">
+      <input id="videoInput" type="file" accept="video/*"/>
+      <button id="uploadBtn" class="btn">Upload & Analyze</button>
+      <span id="status">idle</span>
+    </div>
+
+    <div class="video-row">
+      <div>
+        <video id="preview" controls width="720" preload="metadata">Your browser does not support the video tag.</video>
+        <div id="videoMsg" style="margin-top:6px; color:#9cc3ff;"></div>
+      </div>
+
+      <div class="depth-panel">
+        <div class="depth-readouts">
+          <div><strong>Current frame:</strong></div>
+          <div>Max depth: <span id="curMax">-</span> ft</div>
+          <div>Mean depth: <span id="curMean">-</span> ft</div>
+          <div>Frame: <span id="curFrame">-</span> / <span id="totalFrames">-</span></div>
+        </div>
+
+        <div id="scaleWarning" style="display:none;" class="warning">
+          Reference scale unreliable — depth values are relative.
+          Try a different video or include a person/car visible fully for calibration.
+        </div>
+
+        <div style="margin-top:10px">
+          <canvas id="depthSpark" width="360" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="links" style="margin-top:12px"></div>
+
+    <!-- hidden JSON block — toggleable from the links row -->
+    <pre id="results" aria-hidden="true"></pre>
+  </div>
+
+<script>
+/* index.html client script
+ - Upload file to /upload
+ - On success, load annotated video and results JSON
+ - Update UI while video plays (timeupdate)
+ - Draw sparkline of per-frame max depths
+ - Raw JSON is hidden by default; toggled via a button in the links bar
+*/
+
+const videoInput = document.getElementById('videoInput');
+const uploadBtn = document.getElementById('uploadBtn');
+const statusEl = document.getElementById('status');
+const preview = document.getElementById('preview');
+const videoMsg = document.getElementById('videoMsg');
+
+const curMax = document.getElementById('curMax');
+const curMean = document.getElementById('curMean');
+const curFrame = document.getElementById('curFrame');
+const totalFramesEl = document.getElementById('totalFrames');
+const depthSpark = document.getElementById('depthSpark');
+const linksDiv = document.getElementById('links');
+const resultsPre = document.getElementById('results');
+const scaleWarning = document.getElementById('scaleWarning');
+
+let frames = []; // per-frame stats array
+let totalFrames = 0;
+let annotatedUrl = null;
+let resultsJsonUrl = null;
+let debugPngUrl = null;
+let scaleReliable = false;
+
+// small helper
+function setStatus(txt, warn=false){
+  statusEl.textContent = txt;
+  statusEl.style.color = warn ? '#ffbaba' : '#9cc3ff';
+}
+
+// draw sparkline of max depths
+function drawSparkline(maxArray){
+  const ctx = depthSpark.getContext('2d');
+  ctx.clearRect(0,0, depthSpark.width, depthSpark.height);
+  if(!maxArray || maxArray.length === 0) return;
+
+  const w = depthSpark.width, h = depthSpark.height, pad = 6;
+  const arr = maxArray.slice(-150); // last up to 150 points
+  for(let i=0;i<arr.length;i++){ if(!isFinite(arr[i])) arr[i] = 0; }
+  const maxv = Math.max(...arr);
+  const minv = Math.min(...arr);
+  const range = Math.max(1e-3, maxv - minv);
+
+  ctx.fillStyle = '#021018';
+  ctx.fillRect(0,0,w,h);
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#60a5fa';
+  ctx.lineWidth = 2;
+  for(let i=0;i<arr.length;i++){
+    const x = pad + (i/(arr.length-1||1))*(w - 2*pad);
+    const y = pad + (1 - (arr[i]-minv)/range)*(h - 2*pad);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // last point dot
+  const lastX = pad + ((arr.length-1)/(arr.length-1||1))*(w - 2*pad);
+  const lastY = pad + (1 - (arr[arr.length-1]-minv)/range)*(h - 2*pad);
+  ctx.beginPath(); ctx.fillStyle = '#9be7a7'; ctx.arc(lastX,lastY,3,0,Math.PI*2); ctx.fill();
+}
+
+// toggle JSON visibility (controlled via links area)
+function toggleResultsVisibility(){
+  if(resultsPre.style.display === 'block'){
+    resultsPre.style.display = 'none';
+    resultsPre.setAttribute('aria-hidden','true');
+  } else {
+    resultsPre.style.display = 'block';
+    resultsPre.setAttribute('aria-hidden','false');
+    // scroll to bottom so user sees last frames if long
+    resultsPre.scrollTop = resultsPre.scrollHeight;
+  }
+}
+
+// handle upload
+uploadBtn.addEventListener('click', async () => {
+  const file = videoInput.files[0];
+  if(!file){
+    setStatus('Select a video file first', true);
+    return;
+  }
+  uploadBtn.disabled = true;
+  setStatus('Uploading...');
+  linksDiv.innerHTML = '';
+  resultsPre.style.display = 'none';
+  videoMsg.textContent = '';
+
+  try {
+    const fd = new FormData();
+    fd.append('video', file, file.name);
+
+    const resp = await fetch('/upload', { method: 'POST', body: fd });
+    if(!resp.ok){
+      const txt = await resp.text();
+      setStatus('Upload failed', true);
+      console.error('upload error', resp.status, txt);
+      uploadBtn.disabled = false;
+      return;
+    }
+    const j = await resp.json();
+    setStatus('Processing done');
+    // create links: annotated video, results JSON, debug PNG, and a toggle for raw JSON
+    linksDiv.innerHTML = '';
+    if(j.annotated_video_url){
+      annotatedUrl = j.annotated_video_url;
+      preview.src = annotatedUrl;
+      const a = document.createElement('a');
+      a.href = annotatedUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Open annotated video';
+      linksDiv.appendChild(a);
+    }
+    if(j.results_url){
+      resultsJsonUrl = j.results_url;
+      const b = document.createElement('a');
+      b.href = resultsJsonUrl;
+      b.target = '_blank';
+      b.rel = 'noopener';
+      b.textContent = 'Download results JSON';
+      linksDiv.appendChild(b);
+    }
+    if(j.debug_png_url){
+      debugPngUrl = j.debug_png_url;
+      const c = document.createElement('a');
+      c.href = debugPngUrl;
+      c.target = '_blank';
+      c.rel = 'noopener';
+      c.textContent = 'Debug annotated frame';
+      linksDiv.appendChild(c);
+    }
+
+    // add a small toggle button to show/hide the raw JSON (hidden by default)
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'btn-link';
+    toggleBtn.type = 'button';
+    toggleBtn.textContent = 'Show results JSON';
+    toggleBtn.addEventListener('click', () => {
+      toggleResultsVisibility();
+      toggleBtn.textContent = (resultsPre.style.display === 'block') ? 'Hide results JSON' : 'Show results JSON';
+    });
+    linksDiv.appendChild(toggleBtn);
+
+    // place JSON into the hidden pre (useful for download/view when toggled)
+    resultsPre.textContent = JSON.stringify(j, null, 2);
+    resultsPre.style.display = 'none';
+    resultsPre.setAttribute('aria-hidden','true');
+
+    // fetch results JSON to get per-frame stats (for sparkline and readouts)
+    if(resultsJsonUrl){
+      const r = await fetch(resultsJsonUrl);
+      if(r.ok){
+        const data = await r.json();
+        frames = data.frames || [];
+        totalFrames = frames.length || 0;
+        totalFramesEl.textContent = totalFrames;
+        const maxArr = frames.map(f => (isFinite(f.max_depth_ft) ? f.max_depth_ft : 0));
+        drawSparkline(maxArr);
+        if('scale_reliable' in data){
+          scaleReliable = Boolean(data.scale_reliable);
+          scaleWarning.style.display = scaleReliable ? 'none' : 'block';
+        }
+      }
+    }
+
+    // try to autoplay annotated preview
+    preview.load();
+    preview.play().catch(() => {
+      videoMsg.textContent = 'Autoplay prevented by browser — click play to start the annotated video.';
+    });
+
+  } catch(err){
+    console.error(err);
+    setStatus('Upload/processing error', true);
+  } finally {
+    uploadBtn.disabled = false;
+  }
+});
+
+// update UI as video plays — map currentTime -> frame index using duration & frames count
+preview.addEventListener('timeupdate', () => {
+  if(!frames || frames.length === 0) return;
+  const duration = preview.duration || 1.0;
+  const t = Math.max(0, Math.min(preview.currentTime || 0, duration));
+  const idx = Math.floor((t / duration) * totalFrames);
+  const clamped = Math.max(0, Math.min(totalFrames - 1, idx));
+  const f = frames[clamped] || null;
+  curFrame.textContent = clamped;
+  if(f){
+    curMax.textContent = Number(f.max_depth_ft).toFixed(2);
+    curMean.textContent = Number(f.mean_depth_ft).toFixed(2);
+  } else {
+    curMax.textContent = '-';
+    curMean.textContent = '-';
+  }
+});
+
+// seeked should refresh readouts
+preview.addEventListener('seeked', () => {
+  preview.dispatchEvent(new Event('timeupdate'));
+});
+
+// video load error message
+preview.addEventListener('error', (ev) => {
+  console.error('Video element error', ev);
+  videoMsg.textContent = 'Cannot play annotated video in browser. Try downloading and opening with VLC or another player.';
+});
+
+// initialize
+setStatus('ready');
+</script>
+</body>
+</html>

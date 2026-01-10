@@ -1,0 +1,19 @@
+[project]
+name = "mark3-flood"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11.9"
+dependencies = [
+    "deepface>=0.0.96",
+    "flask>=3.1.2",
+    "flask-sqlalchemy>=3.1.1",
+    "mediapipe>=0.10.14",
+    "numpy==1.26.4",
+    "opencv-python>=4.11.0.86",
+    "pandas>=2.3.3",
+    "ultralytics>=8.3.234",
+    "uvicorn>=0.38.0",
+    "tensorflow-io-gcs-filesystem>=0.31.0,<0.32.0",
+    "tensorflow>=2.14.0",
+]

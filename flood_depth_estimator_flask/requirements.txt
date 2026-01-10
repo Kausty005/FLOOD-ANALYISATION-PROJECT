@@ -1,0 +1,10 @@
+flask
+torch
+torchvision
+opencv-python
+numpy
+pillow
+ultralytics
+timm
+matplotlib
+werkzeug
